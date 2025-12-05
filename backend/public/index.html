@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kontak App</title>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    form {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input, textarea {
+      padding: 10px;
+      font-size: 14px;
+      width: 100%;
+    }
+
+    button {
+      background: black;
+      color: white;
+      padding: 10px;
+      cursor: pointer;
+      border: none;
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .btn {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 5px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    .actions .btn {
+      color: black !important;
+    }
+
+    .actions .btn svg {
+      stroke: black !important;
+    }
+
+  </style>
+</head>
+<body>
+
+  <h2>Form Kontak</h2>
+
+  <form id="formKontak">
+    <input type="hidden" id="id" />
+    <input type="text" id="name" placeholder="Nama" required />
+    <input type="email" id="email" placeholder="Email" required />
+    <textarea id="pesan" placeholder="Pesan" required></textarea>
+    <button type="submit" id="submitBtn">
+      <i data-lucide="send"></i> Kirim
+    </button>
+  </form>
+
+  <h3>Daftar Kontak</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Nama</th>
+        <th>Email</th>
+        <th>Pesan</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody id="dataKontak"></tbody>
+  </table>
+
+<script>
+  lucide.createIcons();
+
+  let editingId = null;
+
+  const form = document.getElementById('formKontak');
+  const tbody = document.getElementById('dataKontak');
+  const submitBtn = document.getElementById('submitBtn');
+
+  loadData();
+
+  async function loadData() {
+    const res = await fetch('/kontak');
+    const data = await res.json();
+
+    tbody.innerHTML = data.map(k => `
+      <tr>
+        <td>${k.name}</td>
+        <td>${k.email}</td>
+        <td>${k.pesan}</td>
+        <td class="actions">
+          <button class="btn" onclick="editData(${k.id}, '${k.name}', '${k.email}', '${k.pesan}')">
+            <i data-lucide="pencil"></i>
+          </button>
+          <button class="btn" onclick="deleteData(${k.id})">
+            <i data-lucide="trash"></i>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+
+    lucide.createIcons();
+  }
+
+  function editData(id, name, email, pesan) {
+    editingId = id;
+    document.getElementById('name').value = name;
+    document.getElementById('email').value = email;
+    document.getElementById('pesan').value = pesan;
+    submitBtn.innerHTML = `<i data-lucide="save"></i> Save`;
+    lucide.createIcons();
+  }
+
+  async function deleteData(id) {
+    const ok = confirm("Yakin ingin menghapus?");
+    if (!ok) return;
+
+    await fetch('/kontak/' + id, { method: 'DELETE' });
+    loadData();
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const body = {
+      name: document.getElementById('name').value,
+      email: document.getElementById('email').value,
+      pesan: document.getElementById('pesan').value,
+    };
+
+    if (editingId !== null) {
+      await fetch('/kontak/' + editingId, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)
+      });
+      editingId = null;
+      submitBtn.innerHTML = `<i data-lucide="send"></i> Kirim`;
+    } else {
+      await fetch('/kontak', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)
+      });
+    }
+
+    form.reset();
+    loadData();
+  });
+
+</script>
+
+</body>
+</html>
